@@ -1,0 +1,813 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Deep Research Assistant | intelligent research companion</title>
+    <meta name="description" content="AI Deep Research Assistant – simulate complex research, store chats locally, export answers. Ideal for students, writers, and analysts.">
+    <meta name="keywords" content="AI research assistant, deep research, chatGPT style, local storage, export chat, dark mode, SEO friendly">
+    <meta name="author" content="DeepResearch">
+    <!-- Open Graph for social media -->
+    <meta property="og:title" content="AI Deep Research Assistant">
+    <meta property="og:description" content="Ask complex questions and receive detailed research-style answers. Fully client-side, no backend.">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AI Deep Research Assistant">
+    <meta name="twitter:description" content="Simulated AI research with deep mode, local history, and export.">
+    <!-- favicon (simple emoji fallback) -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+    <style>
+        /* ----- RESET & VARIABLES ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background-color: #000;
+            color: #e0e0e0;
+            transition: background-color 0.2s, color 0.2s;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        body.light-mode {
+            background-color: #f5f5f5;
+            color: #1e1e1e;
+        }
+        /* blue accent */
+        :root {
+            --accent: #2f7cf0;
+            --accent-hover: #1a5fd0;
+            --sidebar-bg: #0a0a0a;
+            --main-bg: #000;
+            --border-color: #2a2a2a;
+            --message-user-bg: #1a2b3a;
+            --message-ai-bg: #1a1a1a;
+            --input-bg: #1e1e1e;
+            --text-secondary: #aaa;
+        }
+        body.light-mode {
+            --sidebar-bg: #f0f0f0;
+            --main-bg: #ffffff;
+            --border-color: #d0d0d0;
+            --message-user-bg: #d9eaff;
+            --message-ai-bg: #f0f0f0;
+            --input-bg: #ffffff;
+            --text-secondary: #555;
+        }
+        /* ----- LAYOUT ----- */
+        .app {
+            display: flex;
+            flex: 1;
+            min-height: 80vh;
+            border-bottom: 1px solid var(--border-color);
+        }
+        /* ----- SIDEBAR (left panel) ----- */
+        .sidebar {
+            width: 260px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            padding: 16px 8px;
+            transition: width 0.2s;
+        }
+        .new-chat-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 24px;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+        .new-chat-btn:hover {
+            background: var(--accent-hover);
+        }
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .history-item {
+            padding: 10px 12px;
+            border-radius: 20px;
+            background: transparent;
+            color: inherit;
+            border: none;
+            text-align: left;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+            border: 1px solid transparent;
+        }
+        .history-item:hover {
+            background: rgba(47, 124, 240, 0.15);
+            border-color: var(--accent);
+        }
+        .sidebar-footer {
+            margin-top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        #dark-mode-toggle {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: inherit;
+            padding: 8px 12px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        #dark-mode-toggle:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+        /* ----- MAIN CHAT AREA ----- */
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--main-bg);
+            max-width: calc(100% - 260px);
+        }
+        .chat-header {
+            padding: 20px 24px 8px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .chat-header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--accent);
+        }
+        .chat-header .subtitle {
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+        .research-toggle {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .research-toggle label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            background: rgba(47, 124, 240, 0.1);
+            padding: 6px 14px;
+            border-radius: 30px;
+            border: 1px solid var(--accent);
+        }
+        .research-toggle input {
+            accent-color: var(--accent);
+            width: 18px;
+            height: 18px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-left: auto;
+        }
+        .action-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: inherit;
+            padding: 6px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .action-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+        /* messages container */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .message {
+            display: flex;
+            max-width: 85%;
+            animation: fadeIn 0.3s ease;
+        }
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .message.assistant {
+            align-self: flex-start;
+        }
+        .message-content {
+            padding: 16px 20px;
+            border-radius: 24px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: var(--message-ai-bg);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .message.user .message-content {
+            background: var(--message-user-bg);
+            border-color: var(--accent);
+        }
+        .copy-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            margin-left: 8px;
+            align-self: flex-end;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 0 4px;
+            transition: color 0.2s;
+        }
+        .copy-btn:hover {
+            color: var(--accent);
+        }
+        .input-area {
+            display: flex;
+            padding: 20px 24px;
+            gap: 12px;
+            border-top: 1px solid var(--border-color);
+            background: var(--main-bg);
+        }
+        #user-input {
+            flex: 1;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            padding: 14px 20px;
+            color: inherit;
+            font-size: 1rem;
+            resize: none;
+            outline: none;
+            transition: border 0.2s;
+            min-height: 60px;
+            max-height: 150px;
+        }
+        #user-input:focus {
+            border-color: var(--accent);
+        }
+        #send-button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            padding: 0 28px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 1rem;
+        }
+        #send-button:hover {
+            background: var(--accent-hover);
+        }
+        #send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        /* extra sections (SEO, FAQ, contact, etc) */
+        .info-section {
+            max-width: 1200px;
+            margin: 48px auto;
+            padding: 0 24px;
+        }
+        .section-title {
+            color: var(--accent);
+            font-size: 2rem;
+            margin-bottom: 24px;
+            border-bottom: 2px solid var(--accent);
+            display: inline-block;
+        }
+        .seo-grid, .faq-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+        .card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 24px;
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+        }
+        .card h3 {
+            margin-bottom: 12px;
+            color: var(--accent);
+        }
+        .faq-item {
+            margin-bottom: 20px;
+        }
+        .faq-question {
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 6px;
+            font-size: 1.1rem;
+        }
+        .contact-form {
+            background: rgba(0,0,0,0.3);
+            border-radius: 24px;
+            padding: 32px;
+            border: 1px solid var(--border-color);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 14px 18px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 30px;
+            color: inherit;
+            font-size: 1rem;
+        }
+        .form-group textarea {
+            border-radius: 24px;
+            resize: vertical;
+        }
+        .submit-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 30px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .legal-links {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin: 40px 0 20px;
+            flex-wrap: wrap;
+        }
+        .legal-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-bottom: 1px dotted;
+        }
+        .legal-links a:hover {
+            color: var(--accent);
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            border-top: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* responsive */
+        @media (max-width: 720px) {
+            .app { flex-direction: column; }
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+                flex-direction: row;
+                flex-wrap: wrap;
+                padding: 12px;
+            }
+            .new-chat-btn { margin-bottom: 0; width: auto; }
+            .history-list { flex-direction: row; overflow-x: auto; }
+            .history-item { flex-shrink: 0; }
+            .sidebar-footer { margin-left: auto; }
+            .main { max-width: 100%; }
+            .chat-header h1 { font-size: 1.5rem; }
+        }
+        @media (max-width: 480px) {
+            .action-buttons { flex-wrap: wrap; }
+            .message { max-width: 98%; }
+        }
+    </style>
+</head>
+<body class="dark-mode">
+    <div class="app">
+        <!-- LEFT PANEL: chat history -->
+        <div class="sidebar">
+            <button class="new-chat-btn" id="new-chat-btn">➕ New chat</button>
+            <div class="history-list" id="history-list"></div>
+            <div class="sidebar-footer">
+                <button id="dark-mode-toggle">🌓 Dark / Light</button>
+            </div>
+        </div>
+
+        <!-- MAIN CHAT INTERFACE -->
+        <div class="main">
+            <div class="chat-header">
+                <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 12px;">
+                    <h1>AI Deep Research Assistant</h1>
+                    <div class="action-buttons">
+                        <button class="action-btn" id="export-chat-btn">📤 Export chat</button>
+                        <button class="action-btn" id="clear-chat-btn">🗑️ Clear</button>
+                    </div>
+                </div>
+                <p class="subtitle">Ask complex questions and receive detailed research-style answers.</p>
+                <div class="research-toggle">
+                    <label>
+                        <input type="checkbox" id="deep-research-mode" checked> 🔬 Deep Research Mode
+                    </label>
+                    <span style="color: var(--text-secondary); font-size:0.9rem;">(simulated web analysis included)</span>
+                </div>
+            </div>
+
+            <!-- MESSAGES -->
+            <div class="messages" id="messages"></div>
+
+            <!-- INPUT AREA -->
+            <div class="input-area">
+                <textarea id="user-input" placeholder="Ask a research question... (e.g., 'Impact of AI on climate')" rows="1"></textarea>
+                <button id="send-button">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEO / FAQ / CONTACT / PRIVACY / TERMS sections -->
+    <div class="info-section">
+        <h2 class="section-title">🔍 Why use an AI Research Assistant?</h2>
+        <div class="seo-grid">
+            <div class="card"><h3>What is an AI research assistant?</h3> <p>An AI-powered tool that helps you explore complex topics, generate structured answers, and simulate deep research — all within a conversational interface.</p></div>
+            <div class="card"><h3>How AI helps with complex problems</h3> <p>Break down questions into summaries, step-by-step analysis, key insights, and actionable advice, saving time and enhancing understanding.</p></div>
+            <div class="card"><h3>Benefits of AI‑powered research</h3> <p>24/7 availability, structured output, multiple perspectives, and the ability to simulate web research without leaving the chat.</p></div>
+            <div class="card"><h3>AI productivity tools</h3> <p>Integrate deep research mode for background, trends, pros/cons — ideal for students, writers, and decision makers.</p></div>
+        </div>
+
+        <h2 class="section-title">❓ FAQ</h2>
+        <div class="faq-grid">
+            <div class="faq-item"><span class="faq-question">1. What is an AI research assistant?</span> <p>It simulates an AI that answers with structured, long-form research content including summary, detailed explanation, and analysis.</p></div>
+            <div class="faq-item"><span class="faq-question">2. Can AI help with research tasks?</span> <p>Yes, it generates simulated research answers with step-by-step reasoning, key insights, and actionable advice. Use deep mode for extended background.</p></div>
+            <div class="faq-item"><span class="faq-question">3. Does this tool store my data?</span> <p>All chats are saved locally in your browser. No server storage, no tracking.</p></div>
+            <div class="faq-item"><span class="faq-question">4. Is it free to use?</span> <p>Absolutely. No API keys, no costs — fully client-side and open concept.</p></div>
+            <div class="faq-item"><span class="faq-question">5. Can I export conversations?</span> <p>Yes, use the Export button to download as .txt, or copy individual answers.</p></div>
+        </div>
+
+        <h2 class="section-title">📬 Contact</h2>
+        <div class="contact-form">
+            <form action="https://formsubmit.co/as9329387575@gmail.com" method="POST">
+                <input type="hidden" name="_captcha" value="false">
+                <input type="hidden" name="_next" value="https://yourdomain.co/thanks.html"> <!-- optional, but FormSubmit works without -->
+                <div class="form-group"><input type="text" name="name" placeholder="Your name" required></div>
+                <div class="form-group"><input type="email" name="email" placeholder="Email address" required></div>
+                <div class="form-group"><textarea name="message" rows="4" placeholder="Your message..." required></textarea></div>
+                <button type="submit" class="submit-btn">Send message</button>
+            </form>
+        </div>
+
+        <div class="legal-links">
+            <a href="#" id="privacy-link">🔒 Privacy policy</a>
+            <a href="#" id="terms-link">📜 Terms of use</a>
+        </div>
+        <!-- hidden modals or inline explanation; we show directly below -->
+        <div id="privacy-text" style="display: none; margin: 24px 0; padding: 20px; border:1px solid var(--border-color); border-radius:24px;">
+            <h3>Privacy Policy</h3>
+            <p>All chat history is stored locally in your browser's localStorage. No data is sent to any server except when you voluntarily use the contact form (which is handled by FormSubmit). We do not sell or share your personal information.</p>
+        </div>
+        <div id="terms-text" style="display: none; margin: 24px 0; padding: 20px; border:1px solid var(--border-color); border-radius:24px;">
+            <h3>Terms of Use</h3>
+            <p>This tool is for informational and experimental use only. The AI responses are simulated and should not be considered professional advice. Use responsibly and do not rely on it for critical decisions.</p>
+        </div>
+        <footer>© AI Deep Research Assistant — simulated research, real productivity.</footer>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- STATE ----------
+            let sessions = [];
+            let currentSessionId = null;
+            let deepResearchMode = true; // default on
+            let generating = false;
+            let typingInterval = null;
+
+            // DOM elements
+            const messagesDiv = document.getElementById('messages');
+            const historyList = document.getElementById('history-list');
+            const userInput = document.getElementById('user-input');
+            const sendBtn = document.getElementById('send-button');
+            const newChatBtn = document.getElementById('new-chat-btn');
+            const darkToggle = document.getElementById('dark-mode-toggle');
+            const deepModeCheck = document.getElementById('deep-research-mode');
+            const exportBtn = document.getElementById('export-chat-btn');
+            const clearChatBtn = document.getElementById('clear-chat-btn');
+            const privacyLink = document.getElementById('privacy-link');
+            const termsLink = document.getElementById('terms-link');
+            const privacyDiv = document.getElementById('privacy-text');
+            const termsDiv = document.getElementById('terms-text');
+
+            // Helper: generate unique id
+            function uid() { return Date.now() + '-' + Math.random().toString(36).substr(2, 9); }
+
+            // Load from localStorage
+            function loadSessions() {
+                const stored = localStorage.getItem('research_sessions');
+                if (stored) {
+                    try { sessions = JSON.parse(stored); } catch(e){ sessions = []; }
+                } else {
+                    // start with a default welcome chat
+                    const welcomeId = uid();
+                    sessions = [{
+                        id: welcomeId,
+                        title: 'Welcome',
+                        messages: [{ role: 'assistant', content: 'Hello! I am your AI Deep Research Assistant. Ask me anything, and I will provide a detailed, research-style answer. Toggle Deep Research Mode for extended analysis.' }]
+                    }];
+                }
+                if (sessions.length === 0) {
+                    const id = uid();
+                    sessions.push({ id, title: 'New chat', messages: [] });
+                }
+                // set current to first session if none
+                if (!currentSessionId || !sessions.find(s => s.id === currentSessionId)) {
+                    currentSessionId = sessions[0].id;
+                }
+                saveSessions();
+                renderHistory();
+                renderMessages();
+            }
+
+            function saveSessions() {
+                localStorage.setItem('research_sessions', JSON.stringify(sessions));
+            }
+
+            // update history list in sidebar
+            function renderHistory() {
+                historyList.innerHTML = '';
+                sessions.forEach(session => {
+                    const btn = document.createElement('button');
+                    btn.className = 'history-item';
+                    btn.textContent = session.title || 'Untitled';
+                    btn.dataset.id = session.id;
+                    if (session.id === currentSessionId) {
+                        btn.style.background = 'rgba(47,124,240,0.2)';
+                        btn.style.borderColor = 'var(--accent)';
+                    }
+                    btn.addEventListener('click', () => selectSession(session.id));
+                    historyList.appendChild(btn);
+                });
+            }
+
+            function selectSession(id) {
+                if (generating) return; // prevent switch while typing
+                currentSessionId = id;
+                renderHistory();
+                renderMessages();
+            }
+
+            // render current chat messages
+            function renderMessages() {
+                messagesDiv.innerHTML = '';
+                const session = sessions.find(s => s.id === currentSessionId);
+                if (!session) return;
+                session.messages.forEach((msg, idx) => {
+                    appendMessageToDOM(msg.role, msg.content, idx);
+                });
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+
+            // helper to add a single message to DOM (without saving)
+            function appendMessageToDOM(role, content, index = null) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${role}`;
+
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.textContent = content;
+                messageDiv.appendChild(contentDiv);
+
+                if (role === 'assistant') {
+                    const copyBtn = document.createElement('button');
+                    copyBtn.className = 'copy-btn';
+                    copyBtn.innerHTML = '📋';
+                    copyBtn.title = 'Copy answer';
+                    copyBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        navigator.clipboard.writeText(content).then(() => {
+                            copyBtn.innerHTML = '✅';
+                            setTimeout(() => copyBtn.innerHTML = '📋', 1500);
+                        });
+                    });
+                    messageDiv.appendChild(copyBtn);
+                }
+
+                messagesDiv.appendChild(messageDiv);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+
+            // New chat
+            function newChat() {
+                if (generating) return;
+                const newId = uid();
+                sessions.push({ id: newId, title: 'New chat', messages: [] });
+                currentSessionId = newId;
+                saveSessions();
+                renderHistory();
+                renderMessages();
+            }
+
+            // clear current chat (new chat effectively)
+            function clearCurrentChat() {
+                newChat();
+            }
+
+            // Generate AI response (simulated)
+            function generateAnswer(question, deepMode) {
+                const sections = [];
+
+                // simulate web search analysis
+                const webSearch = `🔎 [Web search simulation] Analyzing top results for "${question.substring(0,50)}..." — synthesizing information from multiple sources.\n\n`;
+
+                if (deepMode) {
+                    sections.push('📌 **Topic overview**\n' + `This section introduces the broad context of "${question}". It involves interdisciplinary perspectives and recent discourse.`);
+                    sections.push('📚 **Background explanation**\n' + `Historically, this topic emerged from ... (simulated background). Key definitions and foundational theories are discussed.`);
+                    sections.push('📈 **Current trends**\n' + `As of 2025, major trends include AI integration, ethical debates, and accelerated adoption. Simulated data suggests growth in related fields.`);
+                    sections.push('⚖️ **Pros and cons**\n' + `**Pros:** innovation, efficiency, deeper insights. **Cons:** ethical concerns, bias, over-reliance. A balanced view is necessary.`);
+                    sections.push('💡 **Practical insights**\n' + `For practitioners: start with small experiments, use interdisciplinary teams, and always validate AI-generated outputs.`);
+                } else {
+                    sections.push('📋 **Summary**\n' + `In short, "${question}" is a multifaceted issue that requires careful analysis. This response outlines key dimensions.`);
+                    sections.push('🔬 **Detailed explanation**\n' + `Expanding on the topic: we consider underlying mechanisms, relevant case studies, and quantitative impacts. (simulated detailed content)`);
+                    sections.push('🪜 **Step-by-step analysis**\n' + `1. Define the core problem.\n2. Gather simulated data.\n3. Apply frameworks.\n4. Interpret results.`);
+                    sections.push('💎 **Key insights**\n' + `• Interconnectedness with global trends\n• Non-linear effects\n• Importance of human oversight`);
+                    sections.push('✅ **Actionable advice**\n' + `Based on this simulated research, start by mapping stakeholders, then run pilot projects and measure outcomes.`);
+                }
+
+                // add a closing note
+                return webSearch + sections.join('\n\n---\n\n') + '\n\n_*This is a simulated AI research response. Always verify with real sources._';
+            }
+
+            // send user message and trigger AI
+            function sendMessage() {
+                if (generating) return;
+                const text = userInput.value.trim();
+                if (!text) return;
+
+                // get current session
+                let session = sessions.find(s => s.id === currentSessionId);
+                if (!session) {
+                    newChat();
+                    session = sessions.find(s => s.id === currentSessionId);
+                }
+
+                // update title if first message
+                if (session.messages.length === 0) {
+                    session.title = text.substring(0, 30) + (text.length > 30 ? '…' : '');
+                }
+
+                // add user message
+                const userMsg = { role: 'user', content: text };
+                session.messages.push(userMsg);
+                appendMessageToDOM('user', text);
+                userInput.value = '';
+                saveSessions();
+                renderHistory(); // title may have changed
+
+                // disable input while generating
+                generating = true;
+                sendBtn.disabled = true;
+
+                // simulate "thinking" delay then type answer
+                setTimeout(() => {
+                    const fullAnswer = generateAnswer(text, deepResearchMode);
+                    const assistantMsg = { role: 'assistant', content: '' }; // placeholder
+                    session.messages.push(assistantMsg);
+                    const msgIndex = session.messages.length - 1;
+                    saveSessions();
+
+                    // create DOM element for this assistant message (empty)
+                    const tempDiv = document.createElement('div');
+                    tempDiv.className = 'message assistant';
+                    const contentDiv = document.createElement('div');
+                    contentDiv.className = 'message-content';
+                    tempDiv.appendChild(contentDiv);
+                    const copyBtn = document.createElement('button');
+                    copyBtn.className = 'copy-btn';
+                    copyBtn.innerHTML = '📋';
+                    copyBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        navigator.clipboard.writeText(fullAnswer).then(() => {
+                            copyBtn.innerHTML = '✅';
+                            setTimeout(() => copyBtn.innerHTML = '📋', 1500);
+                        });
+                    });
+                    tempDiv.appendChild(copyBtn);
+                    messagesDiv.appendChild(tempDiv);
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+                    // typing animation
+                    let i = 0;
+                    if (typingInterval) clearInterval(typingInterval);
+                    typingInterval = setInterval(() => {
+                        if (i <= fullAnswer.length) {
+                            contentDiv.textContent = fullAnswer.substring(0, i);
+                            i++;
+                            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                        } else {
+                            clearInterval(typingInterval);
+                            typingInterval = null;
+                            // finalize message content in session
+                            assistantMsg.content = fullAnswer;
+                            saveSessions();
+                            generating = false;
+                            sendBtn.disabled = false;
+                        }
+                    }, 20); // speed
+                }, 600);
+            }
+
+            // export chat as .txt
+            function exportChat() {
+                const session = sessions.find(s => s.id === currentSessionId);
+                if (!session) return;
+                let content = `AI Deep Research Assistant - Chat export\n\n`;
+                session.messages.forEach(m => {
+                    content += `${m.role === 'user' ? '🧑‍💻 You' : '🤖 AI'}:\n${m.content}\n\n---\n\n`;
+                });
+                const blob = new Blob([content], { type: 'text/plain' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `research_chat_${new Date().toISOString().slice(0,10)}.txt`;
+                a.click();
+            }
+
+            // dark mode toggle
+            function toggleDarkMode() {
+                document.body.classList.toggle('light-mode');
+            }
+
+            // event listeners
+            sendBtn.addEventListener('click', sendMessage);
+            userInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            newChatBtn.addEventListener('click', newChat);
+            darkToggle.addEventListener('click', toggleDarkMode);
+            deepModeCheck.addEventListener('change', (e) => { deepResearchMode = e.target.checked; });
+            exportBtn.addEventListener('click', exportChat);
+            clearChatBtn.addEventListener('click', clearCurrentChat);
+
+            // privacy & terms toggle visibility (simple expand)
+            privacyLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                privacyDiv.style.display = privacyDiv.style.display === 'none' ? 'block' : 'none';
+            });
+            termsLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                termsDiv.style.display = termsDiv.style.display === 'none' ? 'block' : 'none';
+            });
+
+            // initialize
+            loadSessions();
+
+            // also ensure deep mode checkbox reflects default
+            deepModeCheck.checked = true;
+        })();
+    </script>
+</body>
+</html>
+```
